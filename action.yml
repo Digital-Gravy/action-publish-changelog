@@ -1,0 +1,51 @@
+name: 'Publish Changelog to WordPress'
+description: 'Publishes a GitHub Release body to a WordPress Custom Post Type as the post content plus an ACF WYSIWYG field. Idempotent on slug.'
+
+inputs:
+  release_tag:
+    description: 'Release tag to publish. Use "latest" to resolve the most recent published release.'
+    required: false
+    default: 'latest'
+  wp_url:
+    description: 'WordPress site URL (no trailing slash). Example: https://example.com'
+    required: true
+  wp_username:
+    description: 'WordPress username used for Basic auth with an Application Password.'
+    required: true
+  wp_app_password:
+    description: 'WordPress Application Password for the user above. Treat as a secret.'
+    required: true
+  cpt_slug:
+    description: 'REST slug of the Custom Post Type to write to (e.g. "changelog"). Must be exposed in REST.'
+    required: false
+    default: 'changelog'
+  acf_field:
+    description: 'ACF field name to receive the rendered changelog items (the bullet list). Must be in a field group with "Show in REST API" enabled and a Location rule that matches the target CPT.'
+    required: false
+    default: 'changelog_list'
+  post_status:
+    description: 'Post status applied on create/update: "publish" or "draft".'
+    required: false
+    default: 'publish'
+  dry_run:
+    description: 'When "true", skip the WordPress write and only render the preview into the workflow step summary.'
+    required: false
+    default: 'false'
+  body_file:
+    description: 'Optional path to a local markdown file. When set, the action uses this file instead of fetching the GitHub Release body. Useful for smoke testing.'
+    required: false
+    default: ''
+  github_token:
+    description: 'Token used to read the release body and call the GitHub /markdown render endpoint. Defaults to the workflow GITHUB_TOKEN.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  post_id:
+    description: 'ID of the WordPress post that was created or updated. Empty when dry-run or when the release was skipped (e.g. dev prerelease).'
+  action_taken:
+    description: 'One of "created", "updated", or "skipped".'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
